@@ -1,9 +1,9 @@
 package com.mdhe.jurvey.survey.service;
 
+import com.mdhe.jurvey.identity.schema.AppUser;
+import com.mdhe.jurvey.identity.service.CurrentUserService;
 import com.mdhe.jurvey.survey.controller.types.Datapoint.DatapointDTO;
-import com.mdhe.jurvey.survey.controller.types.Datapoint.DatapointMapper;
-import com.mdhe.jurvey.survey.controller.types.Datapoint.SelectDataPointDTO;
-import com.mdhe.jurvey.survey.controller.types.Datapoint.TextDataPointDTO;
+
 import com.mdhe.jurvey.survey.controller.types.Survey.BasicSurveyResDTO;
 import com.mdhe.jurvey.survey.controller.types.Survey.DetailedSurveyResDTO;
 import com.mdhe.jurvey.survey.repository.SurveyDataPointRepository;
@@ -11,12 +11,9 @@ import com.mdhe.jurvey.survey.repository.SurveyRepository;
 import com.mdhe.jurvey.survey.repository.types.NumQuestionView;
 import com.mdhe.jurvey.survey.schema.SurveyDataPoint;
 import com.mdhe.jurvey.survey.schema.SurveySchema;
-import com.mdhe.jurvey.survey.schema.select.SurveyDataPointSelect;
-import com.mdhe.jurvey.survey.schema.select.SurveySelectValue;
-import com.mdhe.jurvey.survey.schema.text.SurveyDataPointText;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -29,7 +26,7 @@ public class SurveyService {
 
     private final SurveyRepository surveyRepository;
     private final SurveyDataPointRepository surveyDataPointRepository;
-
+    private final CurrentUserService currentUserService;
 
 
     protected SurveySchema assertSurveyExists(String id){
@@ -48,7 +45,8 @@ public class SurveyService {
     @Transactional
     public BasicSurveyResDTO createSurvey(String name, String title, String description) {
         this.assertSurveyNameDoesntExist(name);
-        var newSurvey = surveyRepository.save(new SurveySchema(name, title, description));
+        var user = currentUserService.syncAndGetCurrentUser();
+        var newSurvey = surveyRepository.save(new SurveySchema(name, title, description,user));
         return toBasicSurveyDTO(newSurvey, Map.of(newSurvey.getId(), 0L));
     }
 
@@ -60,11 +58,11 @@ public class SurveyService {
 
         String surveyTitle = draftSurvey.title;
         String surveyDescription = draftSurvey.description;
-
-        SurveySchema newSurvey = new SurveySchema(surveyName,surveyTitle,surveyDescription);
+        AppUser user = currentUserService.syncAndGetCurrentUser();
+        SurveySchema newSurvey = new SurveySchema(surveyName,surveyTitle,surveyDescription,user);
         List<DatapointDTO> dataPoints = draftSurvey.dataPoints;
         for (DatapointDTO dp: dataPoints){
-            SurveyDataPointService.fromDto(dp,newSurvey);
+            SurveyDataPointService.newFromDto(dp,newSurvey);
         }
         surveyRepository.save(newSurvey);
         var savedOptional = surveyRepository.findById(newSurvey.getId());
@@ -76,6 +74,8 @@ public class SurveyService {
 
     @Transactional
     public DetailedSurveyResDTO updateSurveyFromDraft(DetailedSurveyResDTO draftSurvey){
+
+        AppUser user = currentUserService.syncAndGetCurrentUser();
         String surveyId = draftSurvey.id;
 
         SurveySchema surveyFromDb = this.assertSurveyExists(surveyId);
@@ -107,7 +107,7 @@ public class SurveyService {
                 dataPointIdsToFetchFromDB.add(draftDataPoint.id);
             }else{
                 // For pure draft only need to initialize
-                var _newDto = SurveyDataPointService.fromDto(draftDataPoint,surveyFromDb);
+                var _newDto = SurveyDataPointService.newFromDto(draftDataPoint,surveyFromDb);
             }
         }
         var dbDataPoints = (

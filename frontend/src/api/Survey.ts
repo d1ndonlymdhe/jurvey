@@ -11,12 +11,9 @@
  */
 
 import {
-  AddTextDataPointRequest,
   BasicSurveyResDTO,
   CreateSurveyRequest,
   DetailedSurveyResDTO,
-  SelectDataPointDTO,
-  TextDataPointDTO,
 } from "./data-contracts";
 import { ContentType, HttpClient, RequestParams } from "./http-client";
 
@@ -29,11 +26,13 @@ export class Survey<
    * @tags Survey API
    * @name GetAllSurvey
    * @request GET:/survey
+   * @secure
    */
   getAllSurvey = (params: RequestParams = {}) =>
     this.request<BasicSurveyResDTO[], any>({
       path: `/survey`,
       method: "GET",
+      secure: true,
       ...params,
     });
   /**
@@ -42,12 +41,14 @@ export class Survey<
    * @tags Survey API
    * @name CreateSurvey
    * @request POST:/survey
+   * @secure
    */
   createSurvey = (data: CreateSurveyRequest, params: RequestParams = {}) =>
     this.request<BasicSurveyResDTO, any>({
       path: `/survey`,
       method: "POST",
       body: data,
+      secure: true,
       type: ContentType.Json,
       ...params,
     });
@@ -57,11 +58,13 @@ export class Survey<
    * @tags Survey API
    * @name GetSurvey
    * @request GET:/survey/{surveyId}
+   * @secure
    */
   getSurvey = (surveyId: string, params: RequestParams = {}) =>
     this.request<DetailedSurveyResDTO, any>({
       path: `/survey/${surveyId}`,
       method: "GET",
+      secure: true,
       ...params,
     });
   /**
@@ -70,6 +73,7 @@ export class Survey<
    * @tags Survey API
    * @name EditSurvey
    * @request POST:/survey/{surveyId}
+   * @secure
    */
   editSurvey = (
     surveyId: string,
@@ -80,6 +84,7 @@ export class Survey<
       path: `/survey/${surveyId}`,
       method: "POST",
       body: data,
+      secure: true,
       type: ContentType.Json,
       ...params,
     });
@@ -89,30 +94,14 @@ export class Survey<
    * @tags Survey API
    * @name CreateFromDraft
    * @request POST:/survey/draft
+   * @secure
    */
   createFromDraft = (data: DetailedSurveyResDTO, params: RequestParams = {}) =>
     this.request<DetailedSurveyResDTO, any>({
       path: `/survey/draft`,
       method: "POST",
       body: data,
-      type: ContentType.Json,
-      ...params,
-    });
-  /**
-   * No description
-   *
-   * @tags Survey Datapoint API
-   * @name CreateTextDataPoint
-   * @request POST:/survey/datapoint/text
-   */
-  createTextDataPoint = (
-    data: AddTextDataPointRequest,
-    params: RequestParams = {},
-  ) =>
-    this.request<SelectDataPointDTO | TextDataPointDTO, any>({
-      path: `/survey/datapoint/text`,
-      method: "POST",
-      body: data,
+      secure: true,
       type: ContentType.Json,
       ...params,
     });

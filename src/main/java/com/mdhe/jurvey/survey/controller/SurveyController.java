@@ -8,6 +8,7 @@ import com.mdhe.jurvey.survey.controller.types.Survey.DetailedSurveyResDTO;
 import com.mdhe.jurvey.survey.schema.SurveySchema;
 import com.mdhe.jurvey.survey.service.SurveyService;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,13 +43,13 @@ public class SurveyController {
     }
 
     @PostMapping("/{surveyId}")
-    public DetailedSurveyResDTO editSurvey(@PathVariable String surveyId, @RequestBody DetailedSurveyResDTO req){
+    public DetailedSurveyResDTO editSurvey(@PathVariable String surveyId, @RequestBody @Valid DetailedSurveyResDTO req){
         req.id = surveyId;
         return surveyService.updateSurveyFromDraft(req);
     }
 
     @PostMapping("/draft")
-    public DetailedSurveyResDTO createFromDraft(@RequestBody DetailedSurveyResDTO req){
+    public DetailedSurveyResDTO createFromDraft(@RequestBody @Valid DetailedSurveyResDTO req){
         return surveyService.createSurveyFromDraft(req);
     }
 

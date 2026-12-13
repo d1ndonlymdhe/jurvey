@@ -2,6 +2,7 @@ import {createAsyncThunk, createSlice} from "@reduxjs/toolkit";
 import {BasicSurveyResDTO, CreateSurveyRequest} from "../api/data-contracts.ts";
 import {Survey} from "../api/Survey.ts";
 import {createTextDatapoint} from "./detailedSurveySlice.ts";
+import {SecureApi} from "@/src/auth/secureApi.ts";
 
 
 export const LoadingState = {
@@ -19,9 +20,7 @@ const initialState = {
     data: [] as BasicSurveyResDTO[]
 };
 
-export const SurveyAPI = new Survey({
-    baseURL: "http://localhost:8080"
-})
+export const SurveyAPI = SecureApi(Survey)
 
 export const fetchSurveys = createAsyncThunk("surveys/fetch", async () => {
     return await SurveyAPI.getAllSurvey();

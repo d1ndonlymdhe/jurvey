@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
     DatapointDTO,
-    DetailedSurveyResDTO,
+    DetailedSurveyResDTO, NumTextDataPointDtoNumTypeEnum, StringTextDataPointDtoStringTypeEnum,
 } from "../api/data-contracts.ts";
 import { LoadingState, LoadingStateType, SurveyAPI } from "./surveysSlice.ts";
 import { createAppSelector } from "../hooks.ts";
@@ -38,17 +38,33 @@ export function NewDraftSurvey(): DraftSurvey {
 
 export function NewDraftTextDataPoint(label: string, draftSurveyId: string, position: number): DraftDataPoint {
     return {
+        isRequired: false,
         id: null,
         draftId: crypto.randomUUID(),
-        type: "text",
+        type: "string",
+        stringType: StringTextDataPointDtoStringTypeEnum.SHORT,
         surveyId: draftSurveyId,
         label: label,
         syncStatus: "IDLE",
         syncErrorMsg: null,
-        position: position,
+        position: position
     }
 }
 
+export function NewDraftNumberDataPoint(label: string, draftSurveyId: string, position: number): DraftDataPoint {
+    return {
+        isRequired: false,
+        id: null,
+        draftId: crypto.randomUUID(),
+        type: "number",
+        numType: NumTextDataPointDtoNumTypeEnum.INT,
+        surveyId: draftSurveyId,
+        label: label,
+        syncStatus: "IDLE",
+        syncErrorMsg: null,
+        position: position
+    }
+}
 
 export function NewDraftSelectDatapoint(label: string, allowedValues: string[], draftSurveyId: string, position: number): DraftDataPoint {
     return {
@@ -60,18 +76,72 @@ export function NewDraftSelectDatapoint(label: string, allowedValues: string[], 
         label: label,
         syncStatus: "IDLE",
         syncErrorMsg: null,
+        isRequired: false,
         position: position
     }
 }
 
-function DraftDataPointToDataPoint(draftDataPoint: DraftDataPoint): DetailedSurveyResDTO["dataPoints"][number] {
-    return {
-        id: draftDataPoint.id || "",
-        surveyId: draftDataPoint.surveyId,
-        label: draftDataPoint.label,
-        type: draftDataPoint.type,
-        allowedValues: (draftDataPoint.type == "select" ? draftDataPoint.allowedValues : undefined),
+function DraftDataPointToDataPoint(draftDataPoint: DraftDataPoint,idx:number): DetailedSurveyResDTO["dataPoints"][number] {
+    if(draftDataPoint.type == "select"){
+        return {
+            id: draftDataPoint.id || "",
+            surveyId: draftDataPoint.surveyId,
+            label: draftDataPoint.label,
+            type: draftDataPoint.type,
+            position: idx,
+            isRequired: draftDataPoint.isRequired,
+            allowedValues: (draftDataPoint.type == "select" ? draftDataPoint.allowedValues : []),
 
+        }
+    }
+    else if(draftDataPoint.type == "string"){
+        return {
+            id: draftDataPoint.id || "",
+            surveyId: draftDataPoint.surveyId,
+            label: draftDataPoint.label,
+            type: draftDataPoint.type,
+            position: idx,
+            isRequired: draftDataPoint.isRequired,
+            stringType: draftDataPoint.stringType,
+            defaultValue: draftDataPoint.defaultValue
+        }
+    }
+    else if(draftDataPoint.type == "number"){
+        return {
+            id: draftDataPoint.id || "",
+            surveyId: draftDataPoint.surveyId,
+            label: draftDataPoint.label,
+            type: draftDataPoint.type,
+            position: idx,
+            isRequired: draftDataPoint.isRequired,
+            numType: draftDataPoint.numType,
+            defaultValue: draftDataPoint.defaultValue
+        }
+    }else{
+        throw new Error("Unrecognised Data Type")
+    }
+
+}
+
+function DataPointToDraftDatapoint(dataPoint: DatapointDTO, idx: number): DraftDataPoint {
+    const draftDataPoint = {
+        ...dataPoint,
+        draftId: dataPoint.id,
+        syncStatus: LoadingState.LOADED,
+        syncErrorMsg: null,
+        position: idx
+    };
+
+    if(dataPoint.type == "select"){
+        return draftDataPoint;
+    }
+    else if(dataPoint.type == "string"){
+        return draftDataPoint;
+    }
+    else if(dataPoint.type == "number"){
+        return draftDataPoint;
+    }else{
+        throw new Error("Unrecognised Data Type")
     }
 }
 
@@ -147,18 +217,8 @@ export const draftSurveySlice = createSlice({
                     // Point the draftId to real id too (may break need to find correct usage)
                     existing.draftId = res.id;
                     // Later update database itself with ordering
-                    existing.dataPoints = Object.fromEntries((res.dataPoints as DatapointDTO[]).map((d, idx) => {
-                        return [d.id, {
-                            id: d.id,
-                            draftId: d.id,
-                            surveyId: d.surveyId,
-                            type: d.type,
-                            syncStatus: LoadingState.LOADED,
-                            label: d.label,
-                            allowedValues: d.type == "select" ? d.allowedValues : [],
-                            syncErrorMsg: null,
-                            position: idx
-                        } satisfies DraftDataPoint]
+                    existing.dataPoints = Object.fromEntries(res.dataPoints.map((d, idx) => {
+                        return [d.id, DataPointToDraftDatapoint(d, idx)]
                     }))
                 }
             })
@@ -187,18 +247,8 @@ export const draftSurveySlice = createSlice({
                     existing.id = res.id;
                     // Point the draftId to real id too (may break need to find correct usage)
                     existing.draftId = res.id;
-                    existing.dataPoints = Object.fromEntries((res.dataPoints as DatapointDTO[]).map((d, idx) => {
-                        return [d.id, {
-                            id: d.id,
-                            draftId: d.id,
-                            surveyId: d.surveyId,
-                            type: d.type,
-                            syncStatus: LoadingState.LOADED,
-                            label: d.label,
-                            allowedValues: d.type == "select" ? d.allowedValues : [],
-                            syncErrorMsg: null,
-                            position: idx
-                        } satisfies DraftDataPoint]
+                    existing.dataPoints = Object.fromEntries(res.dataPoints.map((d, idx) => {
+                        return [d.id, DataPointToDraftDatapoint(d, idx)]
                     }))
                 }
             })
@@ -241,13 +291,8 @@ export const draftSurveySlice = createSlice({
                         ...res,
                         syncStatus: LoadingState.LOADED,
                         syncErrorMsg: null,
-                        dataPoints: Object.fromEntries(res.dataPoints.map(d => {
-                            return [d.id, {
-                                ...d,
-                                syncErrorMsg: null,
-                                syncStatus: LoadingState.LOADED,
-                                draftId: d.id
-                            } as DraftDataPoint]
+                        dataPoints: Object.fromEntries(res.dataPoints.map((d, idx) => {
+                            return [d.id, DataPointToDraftDatapoint(d, idx)]
                         }))
                     }
                 } else {
@@ -256,14 +301,9 @@ export const draftSurveySlice = createSlice({
                         ...res,
                         syncStatus: LoadingState.LOADED,
                         syncErrorMsg: null,
-                        dataPoints: res.dataPoints.map(d => {
-                            return {
-                                ...d,
-                                syncErrorMsg: null,
-                                syncStatus: LoadingState.LOADED,
-                                draftId: d.id
-                            } as DraftDataPoint
-                        })
+                        dataPoints: Object.fromEntries(res.dataPoints.map((d, idx) => {
+                            return [d.id, DataPointToDraftDatapoint(d, idx)]
+                        }))
                     });
                 }
             }

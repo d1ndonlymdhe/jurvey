@@ -14,7 +14,8 @@ type UtilRequiredKeys<T, K extends keyof T> = Omit<T, K> & Required<Pick<T, K>>;
 
 export type DatapointDTO = BaseDatapointDto &
   (
-    | BaseDatapointDtoTypeMapping<"text", TextDataPointDTO>
+    | BaseDatapointDtoTypeMapping<"string", StringTextDataPointDTO>
+    | BaseDatapointDtoTypeMapping<"number", NumTextDataPointDTO>
     | BaseDatapointDtoTypeMapping<"select", SelectDataPointDTO>
   );
 
@@ -40,33 +41,62 @@ export interface DetailedSurveyResDTO {
   questionCount: number;
   title: string;
   description: string;
-  dataPoints: (SelectDataPointDTO | TextDataPointDTO)[];
+  dataPoints: DatapointDTO[];
 }
+
+export type NumTextDataPointDTO = UtilRequiredKeys<
+  BaseDatapointDto,
+  "id" | "label" | "surveyId" | "position" | "isRequired"
+> & {
+  numType: NumTextDataPointDtoNumTypeEnum;
+  maxValue?: number;
+  minValue?: number;
+  defaultValue?: number;
+};
 
 export type SelectDataPointDTO = UtilRequiredKeys<
   BaseDatapointDto,
-  "id" | "label" | "surveyId"
+  "id" | "label" | "surveyId" | "position" | "isRequired"
 > & {
   allowedValues: string[];
 };
 
-export type TextDataPointDTO = UtilRequiredKeys<
+export type StringTextDataPointDTO = UtilRequiredKeys<
   BaseDatapointDto,
-  "id" | "label" | "surveyId"
->;
-
-export interface AddTextDataPointRequest {
-  surveyId: string;
-  label: string;
-}
+  "id" | "label" | "surveyId" | "position" | "isRequired"
+> & {
+  stringType: StringTextDataPointDtoStringTypeEnum;
+  defaultValue?: string;
+  /** @format int32 */
+  minLength?: number;
+  /** @format int32 */
+  maxLength?: number;
+};
 
 interface BaseDatapointDto {
   id: string;
   label: string;
   surveyId: string;
+  /** @format int32 */
+  position: number;
+  isRequired: boolean;
+  /** @format date-time */
+  createdAt?: string;
+  /** @format date-time */
+  updatedAt?: string;
   type: string;
 }
 
 type BaseDatapointDtoTypeMapping<Key, Type> = {
   type: Key;
 } & Type;
+
+export enum NumTextDataPointDtoNumTypeEnum {
+  INT = "INT",
+  FLOAT = "FLOAT",
+}
+
+export enum StringTextDataPointDtoStringTypeEnum {
+  SHORT = "SHORT",
+  LONG = "LONG",
+}

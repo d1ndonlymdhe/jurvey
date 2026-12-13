@@ -3,6 +3,11 @@ spring:
     name: Jurvey
   config:
     import: optional:file:.env[.properties]
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/jurvey
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
@@ -10,7 +15,7 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
     show-sql: true
 
 server:

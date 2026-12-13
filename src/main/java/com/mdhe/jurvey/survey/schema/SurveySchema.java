@@ -1,5 +1,6 @@
 package com.mdhe.jurvey.survey.schema;
 
+import com.mdhe.jurvey.identity.schema.AppUser;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -46,6 +47,13 @@ public class SurveySchema {
     @Getter
     private List<SurveyDataPoint> dataPointList = new ArrayList<>();
 
+    @Getter
+    @ManyToOne(
+            fetch = FetchType.LAZY,
+            optional = false
+    )
+    private AppUser owner;
+
     @CreatedDate
     @Getter
     private LocalDateTime createdAt;
@@ -55,9 +63,10 @@ public class SurveySchema {
     private LocalDateTime updatedAt;
 
 
-    public SurveySchema(String name, String title, String description) {
+    public SurveySchema(String name, String title, String description, AppUser user) {
         this.name = name;
         this.title = title;
         this.description = description;
+        this.owner = user;
     }
 }

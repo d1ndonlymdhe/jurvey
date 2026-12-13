@@ -1,5 +1,6 @@
 package com.mdhe.jurvey.survey.schema.select;
 
+import com.mdhe.jurvey.identity.schema.AppUser;
 import com.mdhe.jurvey.survey.schema.SurveyDataPoint;
 import com.mdhe.jurvey.survey.schema.SurveyDataPointType;
 import com.mdhe.jurvey.survey.schema.SurveySchema;
@@ -25,8 +26,8 @@ public class SurveyDataPointSelect extends SurveyDataPoint {
     )
     private List<SurveySelectValue> allowedValues = new ArrayList<>();
 
-    public SurveyDataPointSelect(String label, SurveySchema survey, Integer position){
-        super(label, survey, position);
+    public SurveyDataPointSelect(String label, SurveySchema survey, Integer position, Boolean isRequired){
+        super(label, survey, position, isRequired);
         this.allowedValues = new ArrayList<>();
         survey.getDataPointList().add(this);
     }

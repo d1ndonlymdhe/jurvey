@@ -1,23 +1,24 @@
 package com.mdhe.jurvey.survey.service;
 
+import com.mdhe.jurvey.identity.schema.AppUser;
 import com.mdhe.jurvey.survey.controller.types.Datapoint.DatapointDTO;
 import com.mdhe.jurvey.survey.controller.types.Datapoint.DatapointMapper;
-import com.mdhe.jurvey.survey.controller.types.Datapoint.SelectDataPointDTO;
-import com.mdhe.jurvey.survey.controller.types.Datapoint.TextDataPointDTO;
+import com.mdhe.jurvey.survey.controller.types.Datapoint.select.SelectDataPointDTO;
+import com.mdhe.jurvey.survey.controller.types.Datapoint.text.NumTextDataPointDTO;
+import com.mdhe.jurvey.survey.controller.types.Datapoint.text.StringTextDataPointDTO;
 import com.mdhe.jurvey.survey.repository.SurveyDataPointRepository;
 import com.mdhe.jurvey.survey.repository.SurveyRepository;
 import com.mdhe.jurvey.survey.schema.SurveyDataPoint;
 import com.mdhe.jurvey.survey.schema.SurveySchema;
 import com.mdhe.jurvey.survey.schema.select.SurveyDataPointSelect;
 import com.mdhe.jurvey.survey.schema.select.SurveySelectValue;
-import com.mdhe.jurvey.survey.schema.text.SurveyDataPointText;
-import jakarta.transaction.Transactional;
+import com.mdhe.jurvey.survey.schema.text.number.SurveyDataPointNumber;
+import com.mdhe.jurvey.survey.schema.text.string.SurveyDataPointString;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Objects;
 
 @Service
 @AllArgsConstructor
@@ -29,57 +30,39 @@ public class SurveyDataPointService {
     private final SurveySelectValueService surveySelectValueService;
     private final SurveyService surveyService;
 
-    public void checkDataPointExists(String surveyId, String label){
+    public void checkDataPointExists(String surveyId, String label) {
         var optionalSurvey = surveyRepository.findById(surveyId);
-        if(optionalSurvey.isEmpty()){
-            throw  new RuntimeException("Survey not found");
+        if (optionalSurvey.isEmpty()) {
+            throw new RuntimeException("Survey not found");
         }
-        var exists = surveyDataPointRepository.existsBySurveyIdAndLabel(surveyId,label);
-        if(exists){
+        var exists = surveyDataPointRepository.existsBySurveyIdAndLabel(surveyId, label);
+        if (exists) {
             throw new RuntimeException("Datapoint with name already exists");
         }
-    }
-
-    @Transactional
-    public DatapointDTO addTextDataPoint(String surveyId, String label){
-        checkDataPointExists(surveyId,label);
-        var survey = surveyService.getSurveyById(surveyId);
-        var nextPosition = surveyDataPointRepository.findMaxPositionBySurveyId(surveyId);
-        var textSurveyDataPoint = new SurveyDataPointText(label,survey,nextPosition);
-        log.debug("Save text datapoint");
-        surveyDataPointRepository.save(textSurveyDataPoint);
-        log.debug("Complete save text datapoint");
-        return toDataPointDTO(textSurveyDataPoint);
-    }
-
-    @Transactional
-    public DatapointDTO addSelectDataPoint(String surveyId, String label, List<String> allowedValues){
-        checkDataPointExists(surveyId,label);
-        var survey = surveyService.getSurveyById(surveyId);
-        var nextPosition = surveyDataPointRepository.findMaxPositionBySurveyId(surveyId);
-        var selectSurveyDataPoint = new SurveyDataPointSelect(label,survey,nextPosition);
-        surveyDataPointRepository.save(selectSurveyDataPoint);
-        var createdAllowedValues = surveySelectValueService.createMultiple(selectSurveyDataPoint.getId(),allowedValues);
-        selectSurveyDataPoint.getAllowedValues().addAll(createdAllowedValues);
-        return toDataPointDTO(selectSurveyDataPoint);
     }
 
     /**
      * Use this method to get a new SurveyDataPoint object from a DTO
      * THIS IS USED ONLY TO GET NEW ONES, NOT FETCH FROM DATABASE
+     *
      * @param dto
      * @param survey The survey entity that this dto is a part of DO NOT PASS INCORRECT SURVEY
      * @return
      */
-    public static SurveyDataPoint fromDto(DatapointDTO dto, SurveySchema survey){
-        if(dto instanceof TextDataPointDTO){
-            return new SurveyDataPointText(dto.label,survey,dto.position);
+    public static SurveyDataPoint newFromDto(DatapointDTO dto, SurveySchema survey) {
+
+        if (dto instanceof NumTextDataPointDTO numDto) {
+            return new SurveyDataPointNumber(numDto.label, survey, numDto.position, numDto.isRequired, numDto.numType, numDto.maxValue, numDto.minValue, numDto.defaultValue);
         }
-        if(dto instanceof SelectDataPointDTO){
-            SurveyDataPointSelect selectDataPoint = new SurveyDataPointSelect(dto.label,survey,dto.position);
+        if (dto instanceof StringTextDataPointDTO strDto) {
+            return new SurveyDataPointString(strDto.label, survey, strDto.position, strDto.isRequired, strDto.stringType, strDto.maxLength, strDto.minLength, strDto.defaultValue);
+        }
+
+        if (dto instanceof SelectDataPointDTO) {
+            SurveyDataPointSelect selectDataPoint = new SurveyDataPointSelect(dto.label, survey, dto.position, dto.isRequired);
             List<String> allowedValues = ((SelectDataPointDTO) dto).allowedValues;
-            allowedValues.forEach(allowedValue->{
-                new SurveySelectValue(allowedValue,selectDataPoint);
+            allowedValues.forEach(allowedValue -> {
+                new SurveySelectValue(allowedValue, selectDataPoint);
             });
             return selectDataPoint;
         }

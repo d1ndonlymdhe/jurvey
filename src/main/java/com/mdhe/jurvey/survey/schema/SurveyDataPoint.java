@@ -1,5 +1,6 @@
 package com.mdhe.jurvey.survey.schema;
 
+import com.mdhe.jurvey.identity.schema.AppUser;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -36,6 +37,11 @@ public class SurveyDataPoint {
     private Integer position;
 
     @Getter
+    @Setter
+    @NotNull
+    private Boolean isRequired;
+
+    @Getter
     @CreatedDate
     private LocalDateTime createdAt;
 
@@ -43,10 +49,13 @@ public class SurveyDataPoint {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
-    public SurveyDataPoint(String label, SurveySchema survey, Integer position) {
+
+    public SurveyDataPoint(String label, SurveySchema survey, Integer position, Boolean isRequired) {
         this.label = label;
         this.survey = survey;
         this.position = position;
+        this.isRequired = isRequired;
+        survey.getDataPointList().add(this);
     }
 
 }
